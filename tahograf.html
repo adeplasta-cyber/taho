@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tahograf - Monitorizare Timpi</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #12161f;
+    color: #f0f4f8;
+    line-height: 1.4;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  h1, h2, h3 {
+    margin: 0 0 10px 0;
+  }
+  .header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    background: #1c2331;
+    border: 1px solid #2d3748;
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    background: #2d3748;
+  }
+  .st-drive { background: #1f6feb; color: #fff; }
+  .st-work { background: #b45309; color: #fff; }
+  .st-avail { background: #0e7490; color: #fff; }
+  .st-rest { background: #15803d; color: #fff; }
+  .st-none { background: #374151; color: #e5e7eb; }
+
+  .card {
+    background: #1c2331;
+    border: 1px solid #2d3748;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .timer-box {
+    text-align: center;
+    padding: 12px;
+    background: #12161f;
+    border: 1px solid #2d3748;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .timer-digits {
+    font-size: 38px;
+    font-weight: bold;
+    font-family: "Courier New", Courier, monospace;
+    letter-spacing: 2px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid #4a5568;
+    background: #2d3748;
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  button:hover {
+    opacity: 0.92;
+  }
+  .btn-drive { background: #1f6feb; border-color: #1f6feb; }
+  .btn-work { background: #b45309; border-color: #b45309; }
+  .btn-avail { background: #0e7490; border-color: #0e7490; }
+  .btn-rest { background: #15803d; border-color: #15803d; }
+  .btn-stop { background: #991b1b; border-color: #991b1b; }
+  .btn-sec { background: #334155; border-color: #475569; font-weight: normal; }
+
+  .stats-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .stat-item {
+    flex: 1 1 200px;
+    background: #12161f;
+    border: 1px solid #2d3748;
+    border-radius: 5px;
+    padding: 10px;
+  }
+  .stat-label { font-size: 12px; color: #94a3b8; }
+  .stat-val { font-size: 20px; font-weight: bold; margin-top: 4px; }
+  .warn { color: #fbbf24; }
+  .danger { color: #f87171; }
+  .ok { color: #4ade80; }
+
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .field {
+    flex: 1 1 160px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: #cbd5e1;
+    margin-bottom: 4px;
+  }
+  input, select {
+    width: 100%;
+    padding: 8px;
+    border-radius: 4px;
+    border: 1px solid #475569;
+    background: #12161f;
+    color: #fff;
+    font-size: 14px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #2d3748;
+  }
+  th {
+    color: #94a3b8;
+    background: #12161f;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .small-btn {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .note-text {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-bar">
+    <div>
+      <h1>Tahograf — Jurnal Timpi</h1>
+      <div id="clockNow" class="note-text"></div>
+    </div>
+    <div>
+      <span id="currentBadge" class="badge st-none">Oprit</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Cronometru activ</h2>
+    <div class="timer-box">
+      <div id="activeLabel" class="note-text">Nicio activitate pornită</div>
+      <div id="activeTimer" class="timer-digits">00:00:00</div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="vehInput">Vehicul / Nr. înmatriculare</label>
+        <input type="text" id="vehInput" placeholder="Ex: PH 01 ABC">
+      </div>
+      <div class="field">
+        <label for="noteInput">Observații / Rută</label>
+        <input type="text" id="noteInput" placeholder="Ex: Ploiești - Brașov">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-drive" onclick="startActivity('drive')">Condus</button>
+      <button class="btn-work" onclick="startActivity('work')">Alte activități</button>
+      <button class="btn-avail" onclick="startActivity('avail')">Disponibilitate</button>
+      <button class="btn-rest" onclick="startActivity('rest')">Pauză / Odihnă</button>
+      <button class="btn-stop" onclick="stopActivity()">Oprește & Salvează</button>
+    </div>
+    <div class="note-text">Apăsarea unei alte activități închide automat sesiunea curentă și o salvează în jurnal.</div>
+  </div>
+
+  <div class="card">
+    <h2>Rezumat azi (estimativ)</h2>
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-label">Condus azi</div>
+        <div id="statDriveDay" class="stat-val">00:00</div>
+        <div id="hintDriveDay" class="note-text">Limită standard: 09:00</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Condus continuu (de la ultima pauză)</div>
+        <div id="statContDrive" class="stat-val">00:00</div>
+        <div id="hintContDrive" class="note-text">Limită: 04:30</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Alte activități azi</div>
+        <div id="statWorkDay" class="stat-val">00:00</div>
+        <div class="note-text">Muncă / încărcare-descărcare</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Pauze / Odihnă azi</div>
+        <div id="statRestDay" class="stat-val">00:00</div>
+        <div class="note-text">Include pauzele înregistrate azi</div>
+      </div>
+    </div>
+    <p class="note-text">Atenție: Aplicația este un instrument auxiliar de evidență locală și nu înlocuiește diagrama / tahograful digital omologat și regulile detaliate din Regulamentul (CE) nr. 561/2006.</p>
+  </div>
+
+  <div class="card">
+    <h2>Adaugă înregistrare manuală</h2>
+    <div class="form-row">
+      <div class="field">
+        <label for="mType">Activitate</label>
+        <select id="mType">
+          <option value="drive">Condus</option>
+          <option value="work">Alte activități</option>
+          <option value="avail">Disponibilitate</option>
+          <option value="rest">Pauză / Odihnă</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mStart">Început (AAAA-LL-ZZ HH:MM)</label>
+        <input type="text" id="mStart" placeholder="2026-12-01 08:00">
+      </div>
+      <div class="field">
+        <label for="mEnd">Sfârșit (AAAA-LL-ZZ HH:MM)</label>
+        <input type="text" id="mEnd" placeholder="2026-12-01 12:00">
+      </div>
+      <div class="field">
+        <label for="mVeh">Vehicul</label>
+        <input type="text" id="mVeh" placeholder="Ex: PH 01 ABC">
+      </div>
+      <div class="field">
+        <label for="mNote">Notă</label>
+        <input type="text" id="mNote" placeholder="Detalii">
+      </div>
+    </div>
+    <button class="btn-sec" onclick="addManualEntry()">Adaugă în jurnal</button>
+  </div>
+
+  <div class="card">
+    <h2>Jurnal & Export</h2>
+    <div class="btn-row">
+      <button class="btn-sec" onclick="exportCSV()">Export CSV</button>
+      <button class="btn-sec" onclick="exportJSON()">Export JSON</button>
+      <button class="btn-sec" onclick="triggerImport()">Import JSON</button>
+      <button class="btn-stop" onclick="clearAllLogs()">Șterge tot jurnalul</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="handleImportFile(event)">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Activitate</th>
+            <th>Început</th>
+            <th>Sfârșit</th>
+            <th>Durată</th>
+            <th>Vehicul</th>
+            <th>Notă</th>
+            <th>Acțiuni</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var STORAGE_LOGS = "tahograf_logs_v1";
+  var STORAGE_ACTIVE = "tahograf_active_v1";
+  var STORAGE_META = "tahograf_meta_v1";
+
+  var LABELS = {
+    drive: "Condus",
+    work: "Alte activități",
+    avail: "Disponibilitate",
+    rest: "Pauză / Odihnă"
+  };
+
+  function pad2(n) {
+    n = Math.floor(n);
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  function formatHMS(ms) {
+    if (ms < 0) ms = 0;
+    var totalSec = Math.floor(ms / 1000);
+    var h = Math.floor(totalSec / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    return pad2(h) + ":" + pad2(m) + ":" + pad2(s);
+  }
+
+  function formatHM(ms) {
+    if (ms < 0) ms = 0;
+    var totalMin = Math.floor(ms / 60000);
+    var h = Math.floor(totalMin / 60);
+    var m = totalMin % 60;
+    return pad2(h) + ":" + pad2(m);
+  }
+
+  function formatDateTime(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  function parseManualDate(str) {
+    // Asteapta format AAAA-LL-ZZ HH:MM
+    if (!str) return NaN;
+    var clean = str.replace("T", " ").trim();
+    var parts = clean.split(" ");
+    if (parts.length !== 2) return NaN;
+    var dParts = parts[0].split("-");
+    var tParts = parts[1].split(":");
+    if (dParts.length !== 3 || tParts.length < 2) return NaN;
+    var y = parseInt(dParts[0], 10);
+    var mo = parseInt(dParts[1], 10) - 1;
+    var da = parseInt(dParts[2], 10);
+    var ho = parseInt(tParts[0], 10);
+    var mi = parseInt(tParts[1], 10);
+    var dt = new Date(y, mo, da, ho, mi, 0, 0);
+    return dt.getTime();
+  }
+
+  function isSameDay(tsA, tsB) {
+    var a = new Date(tsA);
+    var b = new Date(tsB);
+    return a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+  }
+
+  function loadLogs() {
+    try {
+      var raw = localStorage.getItem(STORAGE_LOGS);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLogs(logs) {
+    try {
+      localStorage.setItem(STORAGE_LOGS, JSON.stringify(logs));
+    } catch (e) {
+      alert("Nu s-a putut salva în localStorage.");
+    }
+  }
+
+  function loadActive() {
+    try {
+      var raw = localStorage.getItem(STORAGE_ACTIVE);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveActive(act) {
+    try {
+      if (act) {
+        localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(act));
+      } else {
+        localStorage.removeItem(STORAGE_ACTIVE);
+      }
+    } catch (e) {}
+  }
+
+  function loadMeta() {
+    try {
+      var raw = localStorage.getItem(STORAGE_META);
+      return raw ? JSON.parse(raw) : { veh: "", note: "" };
+    } catch (e) {
+      return { veh: "", note: "" };
+    }
+  }
+
+  function saveMeta() {
+    var vehEl = document.getElementById("vehInput");
+    var noteEl = document.getElementById("noteInput");
+    try {
+      localStorage.setItem(STORAGE_META, JSON.stringify({
+        veh: vehEl ? vehEl.value : "",
+        note: noteEl ? noteEl.value : ""
+      }));
+    } catch (e) {}
+  }
+
+  window.startActivity = function(type) {
+    var now = Date.now();
+    var active = loadActive();
+    if (active) {
+      finalizeActive(active, now);
+    }
+    var veh = document.getElementById("vehInput").value.trim();
+    var note = document.getElementById("noteInput").value.trim();
+    saveMeta();
+
+    var newAct = {
+      type: type,
+      start: now,
+      veh: veh,
+      note: note
+    };
+    saveActive(newAct);
+    renderAll();
+  };
+
+  function finalizeActive(active, endTs) {
+    if (!active || !active.start) return;
+    var duration = endTs - active.start;
+    if (duration < 1000) return;
+    var logs = loadLogs();
+    logs.unshift({
+      id: "id_" + endTs + "_" + Math.floor(Math.random() * 10000),
+      type: active.type,
+      start: active.start,
+      end: endTs,
+      veh: active.veh || "",
+      note: active.note || ""
+    });
+    saveLogs(logs);
+  }
+
+  window.stopActivity = function() {
+    var active = loadActive();
+    if (!active) return;
+    finalizeActive(active, Date.now());
+    saveActive(null);
+    renderAll();
+  };
+
+  window.addManualEntry = function() {
+    var type = document.getElementById("mType").value;
+    var sStr = document.getElementById("mStart").value;
+    var eStr = document.getElementById("mEnd").value;
+    var veh = document.getElementById("mVeh").value.trim();
+    var note = document.getElementById("mNote").value.trim();
+
+    var sTs = parseManualDate(sStr);
+    var eTs = parseManualDate(eStr);
+
+    if (isNaN(sTs) || isNaN(eTs) || eTs <= sTs) {
+      alert("Verifică datele! Folosește formatul AAAA-LL-ZZ HH:MM și asigură-te că sfârșitul este după început.");
+      return;
+    }
+
+    var logs = loadLogs();
+    logs.unshift({
+      id: "m_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+      type: type,
+      start: sTs,
+      end: eTs,
+      veh: veh,
+      note: note
+    });
+    saveLogs(logs);
+
+    document.getElementById("mNote").value = "";
+    renderAll();
+  };
+
+  window.deleteLog = function(id) {
+    var logs = loadLogs();
+    var next = [];
+    for (var i = 0; i < logs.length; i++) {
+      if (logs[i].id !== id) next.push(logs[i]);
+    }
+    saveLogs(next);
+    renderAll();
+  };
+
+  window.clearAllLogs = function() {
+    if (!confirm("Sigur vrei să ștergi toate înregistrările din jurnal?")) return;
+    saveLogs([]);
+    renderAll();
+  };
+
+  function csvEscape(val) {
+    var s = String(val == null ? "" : val);
+    if (s.indexOf('"') !== -1 || s.indexOf(",") !== -1 || s.indexOf("\n") !== -1) {
+      s = '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  window.exportCSV = function() {
+    var logs = loadLogs();
+    var lines = ["Activitate,Inceput,Sfarsit,Durata_Minute,Vehicul,Nota"];
+    for (var i = 0; i < logs.length; i++) {
+      var item = logs[i];
+      var mins = Math.round((item.end - item.start) / 60000);
+      lines.push([
+        csvEscape(LABELS[item.type] || item.type),
+        csvEscape(formatDateTime(item.start)),
+        csvEscape(formatDateTime(item.end)),
+        csvEscape(mins),
+        csvEscape(item.veh),
+        csvEscape(item.note)
+      ].join(","));
+    }
+    downloadText(lines.join("\n"), "tahograf-jurnal.csv", "text/csv;charset=utf-8;");
+  };
+
+  window.exportJSON = function() {
+    var data = {
+      exportedAt: new Date().toISOString(),
+      logs: loadLogs(),
+      active: loadActive()
+    };
+    downloadText(JSON.stringify(data, null, 2), "tahograf-backup.json", "application/json;charset=utf-8;");
+  };
+
+  function downloadText(content, filename, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  window.triggerImport = function() {
+    document.getElementById("importFile").click();
+  };
+
+  window.handleImportFile = function(ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var parsed = JSON.parse(e.target.result);
+        var importedLogs = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.logs) ? parsed.logs : null);
+        if (!importedLogs) {
+          alert("Fișier JSON invalid.");
+          return;
+        }
+        var current = loadLogs();
+        var merged = importedLogs.concat(current);
+        saveLogs(merged);
+        renderAll();
+        alert("Import realizat cu succes!");
+      } catch (err) {
+        alert("Nu s-a putut citi fișierul JSON.");
+      }
+    };
+    reader.readAsText(file);
+    ev.target.value = "";
+  };
+
+  function computeStats(logs, active, now) {
+    var driveDay = 0;
+    var workDay = 0;
+    var restDay = 0;
+
+    // Combinam logurile + sesiunea activa pentru calculul curent
+    var all = logs.slice();
+    if (active && active.start && now > active.start) {
+      all.unshift({
+        type: active.type,
+        start: active.start,
+        end: now
+      });
+    }
+
+    // Sortam cronologic crescator pentru condusul continuu
+    all.sort(function(a, b) { return a.start - b.start; });
+
+    var contDrive = 0;
+    var accumulatedRest = 0;
+
+    for (var i = 0; i < all.length; i++) {
+      var item = all[i];
+      var dur = item.end - item.start;
+      if (dur <= 0) continue;
+
+      if (isSameDay(item.start, now)) {
+        if (item.type === "drive") driveDay += dur;
+        else if (item.type === "work") workDay += dur;
+        else if (item.type === "rest") restDay += dur;
+      }
+
+      if (item.type === "rest") {
+        accumulatedRest += dur;
+        // Pauza de 45 min (sau 15 + 30 min) reseteaza condusul continuu
+        if (dur >= 45 * 60000 || accumulatedRest >= 45 * 60000) {
+          contDrive = 0;
+          accumulatedRest = 0;
+        }
+      } else if (item.type === "drive") {
+        contDrive += dur;
+      }
+    }
+
+    return {
+      driveDay: driveDay,
+      workDay: workDay,
+      restDay: restDay,
+      contDrive: contDrive
+    };
+  }
+
+  function renderAll() {
+    var now = Date.now();
+    var logs = loadLogs();
+    var active = loadActive();
+
+    var clockEl = document.getElementById("clockNow");
+    if (clockEl) {
+      clockEl.textContent = "Data și ora locală: " + formatDateTime(now) + ":" + pad2(new Date(now).getSeconds());
+    }
+
+    var badge = document.getElementById("currentBadge");
+    var actLabel = document.getElementById("activeLabel");
+    var actTimer = document.getElementById("activeTimer");
+
+    if (active && active.start) {
+      var elapsed = now - active.start;
+      var tName = LABELS[active.type] || active.type;
+      badge.className = "badge st-" + active.type;
+      badge.textContent = "Activ: " + tName;
+      actLabel.textContent = tName + (active.veh ? " (" + active.veh + ")" : "") + " — pornit la " + formatDateTime(active.start);
+      actTimer.textContent = formatHMS(elapsed);
+    } else {
+      badge.className = "badge st-none";
+      badge.textContent = "Oprit";
+      actLabel.textContent = "Nicio activitate pornită";
+      actTimer.textContent = "00:00:00";
+    }
+
+    var st = computeStats(logs, active, now);
+    var dDayEl = document.getElementById("statDriveDay");
+    var hDayEl = document.getElementById("hintDriveDay");
+    dDayEl.textContent = formatHM(st.driveDay);
+    var limit9h = 9 * 3600000;
+    var limit10h = 10 * 3600000;
+    if (st.driveDay >= limit10h) {
+      dDayEl.className = "stat-val danger";
+      hDayEl.textContent = "Depășit 10:00!";
+    } else if (st.driveDay >= limit9h) {
+      dDayEl.className = "stat-val warn";
+      hDayEl.textContent = "Peste 09:00 (max 10:00)";
+    } else {
+      dDayEl.className = "stat-val ok";
+      hDayEl.textContent = "Mai ai " + formatHM(limit9h - st.driveDay) + " până la 09:00";
+    }
+
+    var cDriveEl = document.getElementById("statContDrive");
+    var hContEl = document.getElementById("hintContDrive");
+    cDriveEl.textContent = formatHM(st.contDrive);
+    var limit430 = 4.5 * 3600000;
+    if (st.contDrive >= limit430) {
+      cDriveEl.className = "stat-val danger";
+      hContEl.textContent = "Necesară pauză (45 min)!";
+    } else if (st.contDrive >= 4 * 3600000) {
+      cDriveEl.className = "stat-val warn";
+      hContEl.textContent = "Mai ai " + formatHM(limit430 - st.contDrive) + " până la pauză";
+    } else {
+      cDriveEl.className = "stat-val ok";
+      hContEl.textContent = "Mai ai " + formatHM(limit430 - st.contDrive) + " până la 04:30";
+    }
+
+    document.getElementById("statWorkDay").textContent = formatHM(st.workDay);
+    document.getElementById("statRestDay").textContent = formatHM(st.restDay);
+
+    var tbody = document.getElementById("logBody");
+    var html = "";
+    for (var i = 0; i < logs.length; i++) {
+      var item = logs[i];
+      var durMin = Math.round((item.end - item.start) / 60000);
+      html += "<tr>" +
+        '<td><span class="badge st-' + item.type + '">' + (LABELS[item.type] || item.type) + "</span></td>" +
+        "<td>" + formatDateTime(item.start) + "</td>" +
+        "<td>" + formatDateTime(item.end) + "</td>" +
+        "<td>" + formatHM(item.end - item.start) + " (" + durMin + " min)</td>" +
+        "<td>" + escapeHtml(item.veh) + "</td>" +
+        "<td>" + escapeHtml(item.note) + "</td>" +
+        '<td><button class="btn-stop small-btn" onclick="deleteLog(\'' + item.id + "')\">Șterge</button></td>" +
+        "</tr>";
+    }
+    if (!html) {
+      html = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;">Nu există înregistrări încă.</td></tr>';
+    }
+    tbody.innerHTML = html;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Initializare campuri default
+  var meta = loadMeta();
+  document.getElementById("vehInput").value = meta.veh || "";
+  document.getElementById("noteInput").value = meta.note || "";
+  document.getElementById("vehInput").addEventListener("change", saveMeta);
+  document.getElementById("noteInput").addEventListener("change", saveMeta);
+
+  var nowSample = new Date();
+  var defaultStart = formatDateTime(nowSample.getTime() - 3600000);
+  var defaultEnd = formatDateTime(nowSample.getTime());
+  document.getElementById("mStart").value = defaultStart;
+  document.getElementById("mEnd").value = defaultEnd;
+
+  renderAll();
+  setInterval(renderAll, 1000);
+})();
+</script>
+</body>
+</html>
